@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Coast design</title>
+<meta name="claude:search" content="A design diagram of the Lantern Coast browser game's TypeScript code. It shows the modules and the calls between them, what happens in one animation frame, the game's phases, and how Bun builds the source into one HTML page. Drawn as dark teal architecture diagrams with lantern-gold and coral highlights.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d2b33;--deep:#081c22;--box:#123c46;--ink:#f4efe4;--lamp:#ffe6a3;--coral:#ff7b6b;--sea:#5fd0c2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,section{max-width:1100px;margin:auto;padding:0 16px}
+header{padding-top:28px;padding-bottom:8px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Fredoka,sans-serif;margin:0 0 10px;color:var(--lamp)}
+h2{font:500 24px/1.2 Fredoka,sans-serif;margin:36px 0 8px;color:var(--lamp)}
+p{max-width:68ch;margin:0 0 12px}
+figure{margin:12px 0 0;background:var(--bg);border-radius:14px;padding:16px}
+svg{display:block;width:100%;height:auto;color:var(--ink);font:13px Inter,sans-serif}
+figcaption{font-size:15px;opacity:.85;margin-top:10px;max-width:75ch}
+code{font-size:.92em;color:var(--lamp)}
+footer{max-width:1100px;margin:auto;padding:28px 16px 40px;font-size:14px;opacity:.7}
+</style>
+</head>
+<body>
+<header>
+<h1>How Lantern Coast is built</h1>
+<p><code>main.ts</code> wires everything together. The game rules live in <code>World</code>, which has no DOM, canvas or audio in it. It tells the rest of the page what happened by emitting events.</p>
+</header>
+
+<section>
+<h2>Modules and the calls between them</h2>
+<figure>
+<svg viewBox="0 0 960 520" role="img" aria-label="main.ts sits in the middle. Input calls into main, main drives World and the renderer, and World reports back to main through events that trigger sound, the game-over card and the best score.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff7b6b"/></marker>
+</defs>
+<g fill="#123c46" stroke="currentColor" stroke-opacity=".5">
+<rect x="30" y="60" width="190" height="80" rx="10"/>
+<rect x="30" y="210" width="190" height="80" rx="10"/>
+<rect x="30" y="360" width="190" height="80" rx="10"/>
+<rect x="385" y="170" width="190" height="160" rx="12" stroke="#ffe6a3" stroke-opacity="1" stroke-width="2"/>
+<rect x="740" y="60" width="190" height="80" rx="10" stroke="#5fd0c2" stroke-opacity="1" stroke-width="2"/>
+<rect x="740" y="210" width="190" height="80" rx="10"/>
+<rect x="740" y="360" width="190" height="80" rx="10"/>
+</g>
+<g fill="currentColor" text-anchor="middle">
+<g font-weight="600" font-size="15">
+<text x="125" y="95">input.ts</text><text x="125" y="245">ui.ts</text><text x="125" y="395">storage.ts</text>
+<text x="480" y="215" fill="#ffe6a3" font-size="17">main.ts</text>
+<text x="835" y="95" fill="#5fd0c2">world.ts</text><text x="835" y="245">render.ts</text><text x="835" y="395">audio.ts</text>
+</g>
+<g opacity=".8">
+<text x="125" y="118">pointer and A S D P M keys</text>
+<text x="125" y="268">HUD and message card</text>
+<text x="125" y="418">best score, localStorage</text>
+<text x="480" y="240">creates the pieces</text>
+<text x="480" y="260">runs the frame loop</text>
+<text x="480" y="280">routes World events</text>
+<text x="480" y="300">keeps claude.hot snapshot</text>
+<text x="835" y="118">state and rules only</text>
+<text x="835" y="268">draws World to canvas</text>
+<text x="835" y="418">Web Audio sound effects</text>
+</g>
+</g>
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#a)">
+<path d="M220 100 C300 100 330 190 383 200"/>
+<path d="M383 250 L222 250"/>
+<path d="M383 300 C320 330 290 400 222 400"/>
+<path d="M577 195 C640 180 680 110 738 100"/>
+<path d="M577 250 L738 250"/>
+<path d="M577 305 C640 330 680 400 738 400"/>
+<path d="M835 142 L835 208" stroke-dasharray="4 4"/>
+</g>
+<path d="M738 125 C690 150 640 210 579 220" stroke="#ff7b6b" stroke-width="2.2" fill="none" marker-end="url(#ac)"/>
+<g fill="currentColor" font-size="12.5" paint-order="stroke" stroke="#0d2b33" stroke-width="6" stroke-linejoin="round">
+<text x="236" y="132">fire(x, y, tower?)</text>
+<text x="236" y="148">togglePause, toggleMute</text>
+<text x="255" y="240">setHud, show(card)</text>
+<text x="232" y="365">loadBest, saveBest</text>
+<text x="590" y="112">fire, update(dt), reset</text>
+<text x="600" y="240">draw(world, cursor)</text>
+<text x="620" y="372">play(event)</text>
+<text x="845" y="180">reads state</text>
+<text x="655" y="190" fill="#ff7b6b" font-weight="600">emit(event)</text>
+</g>
+<rect x="30" y="470" width="900" height="38" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="5 4"/>
+<text x="480" y="494" text-anchor="middle" fill="currentColor"><tspan font-weight="600">config.ts</tspan> (sizes, scoring, difficulty) and <tspan font-weight="600">types.ts</tspan> (shared shapes) are imported by every module</text>
+</svg>
+<figcaption>The coral arrow is the only way <code>World</code> talks back. Because it just calls <code>emit("pop")</code> or <code>emit("gameOver")</code>, the game rules can be tested or reused without a browser. The renderer only reads World's arrays and never changes them.</figcaption>
+</figure>
+
+<h2>One animation frame</h2>
+<figure>
+<svg viewBox="0 0 960 250" role="img" aria-label="Each frame calls World.update with the elapsed time, which may emit events, then the renderer draws, then the HUD updates, then the next frame is requested.">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="bc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff7b6b"/></marker></defs>
+<g fill="#123c46" stroke="currentColor" stroke-opacity=".5">
+<rect x="20" y="50" width="180" height="70" rx="10"/><rect x="260" y="50" width="200" height="70" rx="10" stroke="#5fd0c2" stroke-opacity="1"/>
+<rect x="520" y="50" width="180" height="70" rx="10"/><rect x="760" y="50" width="180" height="70" rx="10"/>
+<rect x="260" y="170" width="200" height="60" rx="10" stroke="#ff7b6b" stroke-opacity="1"/>
+</g>
+<g fill="currentColor" text-anchor="middle">
+<text x="110" y="80" font-weight="600">requestAnimationFrame</text><text x="110" y="100" opacity=".8">dt capped at 50 ms</text>
+<text x="360" y="80" font-weight="600" fill="#5fd0c2">world.update(dt)</text><text x="360" y="100" opacity=".8">spawn, move, collide</text>
+<text x="610" y="80" font-weight="600">renderer.draw</text><text x="610" y="100" opacity=".8">sky, town, meteors, glows</text>
+<text x="850" y="80" font-weight="600">ui.setHud</text><text x="850" y="100" opacity=".8">score, wave, best</text>
+<text x="360" y="197" font-weight="600" fill="#ff7b6b">events</text><text x="360" y="216" opacity=".8">sound, game-over card</text>
+</g>
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#b)">
+<path d="M200 85H258"/><path d="M460 85H518"/><path d="M700 85H758"/>
+<path d="M850 50 C850 10 110 10 110 48"/>
+</g>
+<path d="M360 120V168" stroke="#ff7b6b" stroke-width="2" marker-end="url(#bc)"/>
+<text x="480" y="24" text-anchor="middle" fill="currentColor" paint-order="stroke" stroke="#0d2b33" stroke-width="6" stroke-linejoin="round">next frame</text>
+</svg>
+<figcaption>Events fire during <code>update</code>, so a sound plays in the same frame as the collision that caused it. Capping the time step keeps meteors from jumping through a glow after the tab was in the background.</figcaption>
+</figure>
+
+<h2>Game phases</h2>
+<figure>
+<svg viewBox="0 0 960 230" role="img" aria-label="The game starts in title, moves to play, can pause and resume, ends in over, and Play again returns to play. After a page update it starts in resume, which also leads to play.">
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><marker id="cs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="#123c46" stroke="currentColor" stroke-opacity=".5">
+<rect x="30" y="40" width="140" height="54" rx="27"/><rect x="30" y="150" width="140" height="54" rx="27"/>
+<rect x="330" y="95" width="180" height="54" rx="27" stroke="#ffe6a3" stroke-opacity="1" stroke-width="2"/>
+<rect x="640" y="30" width="140" height="54" rx="27"/><rect x="640" y="160" width="140" height="54" rx="27"/>
+</g>
+<g fill="currentColor" text-anchor="middle" font-weight="600">
+<text x="100" y="72">title</text><text x="100" y="182">resume</text><text x="420" y="127" fill="#ffe6a3">play</text><text x="710" y="62">paused</text><text x="710" y="192">over</text>
+</g>
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#c)">
+<path d="M170 67 C250 67 270 110 328 115"/>
+<path d="M170 177 C250 177 270 135 328 130"/>
+<path d="M512 110 L638 62" marker-start="url(#cs)"/>
+<path d="M512 134 L638 182" marker-start="url(#cs)"/>
+</g>
+<g fill="currentColor" font-size="12.5" paint-order="stroke" stroke="#0d2b33" stroke-width="6" stroke-linejoin="round">
+<text x="200" y="60">Start</text><text x="190" y="205">after a page update</text>
+<text x="540" y="70">P to pause</text><text x="600" y="112">P or Resume</text>
+<text x="600" y="145">last cottage lost</text><text x="540" y="185">Play again</text>
+</g>
+</svg>
+<figcaption>Waves happen inside <em>play</em>: when the last meteor and glow are gone, World adds the bonus, shows "Wave N incoming" for 2.6 seconds, refills the lighthouses and starts the next wave. The saved snapshot is only wave, score and which cottages stand, so a page update restarts the current wave.</figcaption>
+</figure>
+
+<h2>From source to one page</h2>
+<figure>
+<svg viewBox="0 0 960 170" role="img" aria-label="Bun bundles the TypeScript modules, then build.ts inlines the bundle and the stylesheet into the index.html template to make dist/index.html.">
+<defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="#123c46" stroke="currentColor" stroke-opacity=".5">
+<rect x="20" y="20" width="170" height="56" rx="10"/><rect x="20" y="96" width="170" height="56" rx="10"/>
+<rect x="270" y="20" width="170" height="56" rx="10"/>
+<rect x="520" y="58" width="180" height="56" rx="10"/>
+<rect x="780" y="58" width="160" height="56" rx="10" stroke="#ffe6a3" stroke-opacity="1" stroke-width="2"/>
+</g>
+<g fill="currentColor" text-anchor="middle">
+<text x="105" y="53" font-weight="600">src/*.ts</text><text x="105" y="129" font-weight="600">styles.css + index.html</text>
+<text x="355" y="45" font-weight="600">Bun.build</text><text x="355" y="64" opacity=".8">one ES module</text>
+<text x="610" y="83" font-weight="600">build.ts</text><text x="610" y="102" opacity=".8">fills the two markers</text>
+<text x="860" y="83" font-weight="600" fill="#ffe6a3">dist/index.html</text><text x="860" y="102" opacity=".8">the playable page</text>
+</g>
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#d)">
+<path d="M190 48H268"/><path d="M440 48 C480 48 480 80 518 82"/><path d="M190 124 C350 124 450 100 518 94"/><path d="M700 86H778"/>
+</g>
+</svg>
+<figcaption><code>bun run build</code> writes the page, <code>bun run dev</code> rebuilds it on every reload at localhost:3000, and <code>bun run typecheck</code> runs strict TypeScript. The bundle isn't minified, so the page stays readable.</figcaption>
+</figure>
+</section>
+<footer>Lantern Coast source: project files, lantern-coast/</footer>
+</body>
+</html>
