@@ -22,6 +22,7 @@ bun run typecheck    # tsc --noEmit, strict mode
 | `src/types.ts` | Shared types for the game objects |
 | `src/world.ts` | Game state and rules, with no DOM or audio in it |
 | `src/render.ts` | Draws the world to the canvas |
+| `src/cat.ts` | The tuxedo cat who keeps the lighthouses; for show, with no effect on the rules |
 | `src/input.ts` | Pointer and keyboard controls |
 | `src/ui.ts` | HUD numbers and the start, pause and game-over card |
 | `src/audio.ts` | Synthesized sound effects (Web Audio) |

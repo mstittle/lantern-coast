@@ -1,3 +1,4 @@
+import { Keeper } from "./cat";
 import { GROUND, H, TOWER_KEYS, W, colors } from "./config";
 import type { Home, Point, Tower } from "./types";
 import type { World } from "./world";
@@ -6,6 +7,9 @@ const TAU = Math.PI * 2;
 const FONT = "Fredoka,sans-serif";
 
 export class Renderer {
+  private keeper = new Keeper();
+  private last = 0;
+
   constructor(private cx: CanvasRenderingContext2D) {}
 
   private circle(x: number, y: number, r: number, fill: string | CanvasGradient) {
@@ -24,6 +28,9 @@ export class Renderer {
     this.shore(now);
     for (const h of w.homes) this.home(h, now);
     w.towers.forEach((t, i) => this.tower(t, i));
+    this.keeper.update(w, cursor, Math.min(0.05, (now - this.last) / 1000));
+    this.last = now;
+    this.keeper.draw(cx, w, now);
     this.meteors(w);
     this.flares(w);
     this.blooms(w);
